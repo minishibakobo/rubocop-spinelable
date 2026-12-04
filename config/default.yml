@@ -1,0 +1,9 @@
+Spinelable/Refusal:
+  Description: 'Reports the constructs the Spinel compiler refuses to compile.'
+  Enabled: true
+  Severity: error
+  VersionAdded: '0.1'
+  Include:
+    - '**/*.rb'
+  Command: spinel
+  Entry: ~
