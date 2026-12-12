@@ -9,7 +9,7 @@ module RuboCop
         LintRoller::About.new(
           name: "rubocop-spinelable",
           version: VERSION,
-          homepage: "https://github.com/bash0C7/rubocop-spinelable",
+          homepage: "https://github.com/minishibakobo/rubocop-spinelable",
           description: "Reports the Ruby code the Spinel compiler refuses to compile."
         )
       end
