@@ -122,6 +122,16 @@ RuboCop's cache sees changes to the `spinel` version, to `Entry` and to the
 `*.rb` files under the directory of the `.rubocop.yml`. After changing a
 required file outside them, run `rubocop --cache false`.
 
+## Development
+
+```console
+$ bundle exec rake test
+```
+
+`rake test` fetches the matz/spinel commit named in `spinel.pin`, builds it
+under `build/`, and runs the tests with that `spinel` first on `PATH`. Set
+`SPINEL_DIR` to a directory that holds a built `spinel` to use it instead.
+
 ## License
 
 MIT
