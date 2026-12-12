@@ -21,7 +21,7 @@ offenses at their lines.
 
 ```ruby
 # Gemfile
-gem "rubocop-spinelable", github: "bash0C7/rubocop-spinelable"
+gem "rubocop-spinelable", github: "minishibakobo/rubocop-spinelable"
 ```
 
 ```yaml

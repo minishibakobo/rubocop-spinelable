@@ -7,7 +7,7 @@ Gem::Specification.new do |spec|
   spec.version = RuboCop::Spinelable::VERSION
   spec.authors = ["bash0C7"]
   spec.summary = "An experimental RuboCop plugin that reports the Ruby code the Spinel compiler refuses."
-  spec.homepage = "https://github.com/bash0C7/rubocop-spinelable"
+  spec.homepage = "https://github.com/minishibakobo/rubocop-spinelable"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.2"
   spec.files = Dir["lib/**/*.rb", "config/*.yml", "LICENSE", "README.md"]
