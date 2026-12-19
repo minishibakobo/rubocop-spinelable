@@ -1,0 +1,11 @@
+plugins:
+  - rubocop-spinelable
+
+Spinelable/Refusal:
+  FluxpinelCommand: fluxpinel
+
+Spinelable/FluxpinelPartial:
+  Severity: info
+
+Spinelable/FluxpinelWhole:
+  Severity: info

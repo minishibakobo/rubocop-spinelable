@@ -2,4 +2,4 @@ plugins:
   - rubocop-spinelable
 
 Spinelable/Refusal:
-  Fluxpinel: fluxpinel-not-installed
+  FluxpinelCommand: fluxpinel-not-installed

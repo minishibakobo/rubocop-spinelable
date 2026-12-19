@@ -3,11 +3,11 @@
 module RuboCop
   module Cop
     module Spinelable
-      class InterpreterPlace < Refusal
+      class FluxpinelPartial < Refusal
         private
 
-        def interpreter?
-          true
+        def level
+          "partial"
         end
 
         def settings
