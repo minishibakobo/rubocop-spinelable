@@ -1,0 +1,6 @@
+plugins:
+  - rubocop-spinelable
+
+Spinelable/Refusal:
+  Fluxpinel: fluxpinel
+  Entry: main.rb

@@ -1,0 +1,8 @@
+plugins:
+  - rubocop-spinelable
+
+Spinelable/Refusal:
+  Fluxpinel: fluxpinel
+
+Spinelable/InterpreterPlace:
+  Severity: info
