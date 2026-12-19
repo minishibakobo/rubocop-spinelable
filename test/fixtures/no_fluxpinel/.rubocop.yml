@@ -1,0 +1,5 @@
+plugins:
+  - rubocop-spinelable
+
+Spinelable/Refusal:
+  Fluxpinel: fluxpinel-not-installed

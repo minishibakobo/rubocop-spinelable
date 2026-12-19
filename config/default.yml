@@ -1,9 +1,18 @@
 Spinelable/Refusal:
-  Description: 'Reports the constructs the Spinel compiler refuses to compile.'
+  Description: 'Reports the constructs the Spinel compiler refuses, except those the interpreter of Fluxpinel runs in a compiled program.'
   Enabled: true
   Severity: error
   VersionAdded: '0.1'
   Include:
     - '**/*.rb'
   Command: spinel
+  Fluxpinel: ~
   Entry: ~
+
+Spinelable/InterpreterPlace:
+  Description: 'Reports the constructs the Spinel compiler refuses and the interpreter of Fluxpinel runs in a compiled program.'
+  Enabled: true
+  Severity: warning
+  VersionAdded: '0.1'
+  Include:
+    - '**/*.rb'
