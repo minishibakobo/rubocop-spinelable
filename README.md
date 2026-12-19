@@ -250,7 +250,7 @@ A run with no offense does not prove a program Spinelable:
   time; `spinel diff`, described in the
   [Spinel README](https://github.com/matz/spinel#contributing), compares the two.
 
-RuboCop's cache sees changes to the `spinel` version, to `Entry` and to the
+RuboCop's cache sees changes to the `spinel` and `fluxpinel` versions, to `Entry` and to the
 `*.rb` files under the directory of the `.rubocop.yml`. After changing a
 required file outside them, run `rubocop --cache false`.
 
