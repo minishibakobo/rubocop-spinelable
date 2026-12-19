@@ -109,6 +109,12 @@ class RefusalTest < Minitest::Test
     refute_match %r{Spinelable/(Refusal|FluxpinelWhole)}, out
   end
 
+  def test_places_on_one_line_carry_each_note_of_fluxpinel
+    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel/one_line.rb")
+    refute status.success?, out
+    assert_match %r{one_line\.rb:3:1: E: #{PARTIAL}: .*the interpreter runs the define_method .*; Fluxpinel: the interpreter runs the load}, out
+  end
+
   def test_accepting_partial_passes_a_place_the_interpreter_runs_alone
     out, status = rubocop("--only", COPS, "test/fixtures/accept_partial/load.rb")
     assert status.success?, out

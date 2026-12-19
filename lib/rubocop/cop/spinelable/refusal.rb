@@ -83,9 +83,11 @@ module RuboCop
         end
 
         def version
-          Open3.capture2(command, "--version").first
-        rescue Errno::ENOENT
-          nil
+          [command, fluxpinel].compact.map do |program|
+            Open3.capture2(program, "--version").first
+          rescue Errno::ENOENT
+            nil
+          end
         end
 
         def judged(program)
@@ -108,12 +110,15 @@ module RuboCop
           end
           whole = lines.any? { |line| line.include?(WHOLE) }
           places = refusals.map { |refusal| sorted(refusal, runs, hidden, whole) }
-          places + (runs + hidden).reject { |place| places.any? { |known| same_place?(known, place) } }
+          extra = (runs + hidden).reject { |place| places.any? { |known| same_place?(known, place) } }
+          places + extra.group_by { |place| [place["file"], place["line"]] }.map do |_, same|
+            same.first.merge("message" => same.map { |place| place["message"] }.join("; "))
+          end
         end
 
         def sorted(refusal, runs, hidden, whole)
-          run = runs.find { |place| same_place?(place, refusal) }
-          return refusal.merge("level" => "partial", "message" => "#{refusal['message']}; #{run['message']}") if run
+          notes = runs.select { |place| same_place?(place, refusal) }.map { |place| place["message"] }
+          return refusal.merge("level" => "partial", "message" => [refusal["message"], *notes].join("; ")) if notes.any?
           return refusal unless whole
 
           note = hidden.any? { |place| same_place?(place, refusal) } ? NO_RULE_NOTE : WHOLE_NOTE
