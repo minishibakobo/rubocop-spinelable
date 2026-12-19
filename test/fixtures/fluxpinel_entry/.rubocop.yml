@@ -2,5 +2,5 @@ plugins:
   - rubocop-spinelable
 
 Spinelable/Refusal:
-  Fluxpinel: fluxpinel
+  FluxpinelCommand: fluxpinel
   Entry: main.rb

@@ -7,7 +7,10 @@ require "tmpdir"
 class RefusalTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   REFUSAL = "E: Spinelable/Refusal: unsupported eval of a runtime string"
-  COPS = "Spinelable/Refusal,Spinelable/InterpreterPlace"
+  COPS = "Spinelable/Refusal,Spinelable/FluxpinelPartial,Spinelable/FluxpinelWhole"
+  PARTIAL = "Spinelable/FluxpinelPartial"
+  WHOLE = "Spinelable/FluxpinelWhole"
+  NO_RULE = "Fluxpinel: no rule for this place, so the interpreter runs all of the program"
   DEFINE_METHOD = "Module#define_method with a non-literal name is not supported"
 
   def rubocop(*args, stdin_data: "")
@@ -62,53 +65,72 @@ class RefusalTest < Minitest::Test
     assert_match %r{program\.rb:1:1: E: Spinelable/Refusal: `spinel-not-installed` not found}, out
   end
 
-  def test_place_the_interpreter_runs_is_an_interpreter_place
-    out, status = rubocop("--only", COPS, "examples/fluxpinel/greeter.rb")
-    refute status.success?, out
-    assert_match %r{greeter\.rb:3:1: W: Spinelable/InterpreterPlace: #{DEFINE_METHOD}.*; Fluxpinel: the interpreter runs the define_method}, out
-    refute_match %r{Spinelable/Refusal}, out
-  end
-
-  def test_without_fluxpinel_a_place_the_interpreter_could_run_is_a_refusal
+  def test_without_fluxpinel_every_refusal_is_a_refusal
     out, status = rubocop("--only", COPS, "test/fixtures/strict/greeter.rb")
     refute status.success?, out
     assert_match %r{greeter\.rb:3:1: E: Spinelable/Refusal: #{DEFINE_METHOD}}, out
-    refute_match %r{Spinelable/InterpreterPlace}, out
+    refute_match %r{Spinelable/Fluxpinel}, out
   end
 
-  def test_places_in_a_required_file_are_interpreter_places
-    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel_entry/lib/plugins.rb")
+  def test_place_the_interpreter_runs_alone_is_fluxpinel_partial
+    out, status = rubocop("--only", COPS, "examples/fluxpinel/greeter.rb")
     refute status.success?, out
-    assert_match %r{plugins\.rb:3:1: W: Spinelable/InterpreterPlace: #{DEFINE_METHOD}}, out
-    assert_match %r{plugins\.rb:7:1: W: Spinelable/InterpreterPlace: .*Fluxpinel: the interpreter runs the load}, out
+    assert_match %r{greeter\.rb:3:1: W: #{PARTIAL}: #{DEFINE_METHOD}.*; Fluxpinel: the interpreter runs the define_method}, out
+    refute_match %r{Spinelable/(Refusal|FluxpinelWhole)}, out
   end
 
-  def test_place_with_no_rule_keeps_the_program_out_and_shows_the_place_spinel_hid
+  def test_place_with_no_rule_is_fluxpinel_whole
+    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel/eval.rb")
+    refute status.success?, out
+    assert_match %r{eval\.rb:2:1: E: #{WHOLE}: unsupported eval.*; #{NO_RULE}}, out
+    refute_match %r{Spinelable/(Refusal|FluxpinelPartial)}, out
+  end
+
+  def test_every_place_of_a_program_the_interpreter_runs_whole_is_fluxpinel_whole
     out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel/mixed.rb")
     refute status.success?, out
-    assert_match %r{mixed\.rb:2:1: E: Spinelable/Refusal: unsupported call}, out
-    assert_match %r{mixed\.rb:4:1: #{REFUSAL}}, out
-    refute_match %r{Spinelable/InterpreterPlace}, out
+    assert_match %r{mixed\.rb:2:1: E: #{WHOLE}: unsupported call.*; Fluxpinel: the interpreter runs all of the program}, out
+    assert_match %r{mixed\.rb:4:1: E: #{WHOLE}: unsupported eval.*; #{NO_RULE}}, out
+    refute_match %r{Spinelable/(Refusal|FluxpinelPartial)}, out
   end
 
-  def test_place_spinel_hid_that_the_interpreter_runs_is_an_interpreter_place
+  def test_places_in_a_required_file_are_fluxpinel_partial
+    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel_entry/lib/plugins.rb")
+    refute status.success?, out
+    assert_match %r{plugins\.rb:3:1: E: #{PARTIAL}: #{DEFINE_METHOD}}, out
+    assert_match %r{plugins\.rb:7:1: E: #{PARTIAL}: .*Fluxpinel: the interpreter runs the load}, out
+  end
+
+  def test_place_spinel_hid_that_the_interpreter_runs_alone_is_fluxpinel_partial
     out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel/two_loads.rb")
     refute status.success?, out
-    assert_match %r{two_loads\.rb:2:1: W: Spinelable/InterpreterPlace: .*Fluxpinel: the interpreter runs the load}, out
-    assert_match %r{two_loads\.rb:3:1: W: Spinelable/InterpreterPlace: Fluxpinel: the interpreter runs the load}, out
-    refute_match %r{Spinelable/Refusal}, out
+    assert_match %r{two_loads\.rb:2:1: E: #{PARTIAL}: .*Fluxpinel: the interpreter runs the load}, out
+    assert_match %r{two_loads\.rb:3:1: E: #{PARTIAL}: Fluxpinel: the interpreter runs the load}, out
+    refute_match %r{Spinelable/(Refusal|FluxpinelWhole)}, out
   end
 
-  def test_info_severity_accepts_fluxpinel
-    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel_info/load.rb")
-    assert status.success?, out
-    assert_match %r{load\.rb:2:1: I: Spinelable/InterpreterPlace: .*Fluxpinel: the interpreter runs the load}, out
-  end
-
-  def test_info_severity_still_refuses_a_place_with_no_rule
-    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel_info/eval.rb")
+  def test_places_on_one_line_carry_each_note_of_fluxpinel
+    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel/one_line.rb")
     refute status.success?, out
-    assert_match %r{eval\.rb:2:1: #{REFUSAL}}, out
+    assert_match %r{one_line\.rb:3:1: E: #{PARTIAL}: .*the interpreter runs the define_method .*; Fluxpinel: the interpreter runs the load}, out
+  end
+
+  def test_accepting_partial_passes_a_place_the_interpreter_runs_alone
+    out, status = rubocop("--only", COPS, "test/fixtures/accept_partial/load.rb")
+    assert status.success?, out
+    assert_match %r{load\.rb:2:1: I: #{PARTIAL}: .*Fluxpinel: the interpreter runs the load}, out
+  end
+
+  def test_accepting_partial_still_fails_a_whole_program_in_the_interpreter
+    out, status = rubocop("--only", COPS, "test/fixtures/accept_partial/eval.rb")
+    refute status.success?, out
+    assert_match %r{eval\.rb:2:1: E: #{WHOLE}: unsupported eval}, out
+  end
+
+  def test_accepting_whole_passes_a_whole_program_in_the_interpreter
+    out, status = rubocop("--only", COPS, "test/fixtures/accept_whole/eval.rb")
+    assert status.success?, out
+    assert_match %r{eval\.rb:2:1: I: #{WHOLE}: unsupported eval}, out
   end
 
   def test_missing_fluxpinel_names_the_command

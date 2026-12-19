@@ -1,18 +1,26 @@
 Spinelable/Refusal:
-  Description: 'Reports the constructs the Spinel compiler refuses, except those the interpreter of Fluxpinel runs in a compiled program.'
+  Description: 'Reports the constructs the Spinel compiler refuses, where Fluxpinel is not set or does not sort them.'
   Enabled: true
   Severity: error
   VersionAdded: '0.1'
   Include:
     - '**/*.rb'
   Command: spinel
-  Fluxpinel: ~
+  FluxpinelCommand: ~
   Entry: ~
 
-Spinelable/InterpreterPlace:
-  Description: 'Reports the constructs the Spinel compiler refuses and the interpreter of Fluxpinel runs in a compiled program.'
+Spinelable/FluxpinelPartial:
+  Description: 'Reports the constructs the Spinel compiler refuses and the interpreter of Fluxpinel runs alone, with Spinel compiling the rest of the program.'
   Enabled: true
-  Severity: warning
+  Severity: error
+  VersionAdded: '0.1'
+  Include:
+    - '**/*.rb'
+
+Spinelable/FluxpinelWhole:
+  Description: 'Reports the constructs the Spinel compiler refuses that make Fluxpinel run the whole program in its interpreter.'
+  Enabled: true
+  Severity: error
   VersionAdded: '0.1'
   Include:
     - '**/*.rb'

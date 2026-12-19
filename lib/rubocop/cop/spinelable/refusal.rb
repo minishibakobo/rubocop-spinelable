@@ -11,7 +11,10 @@ module RuboCop
       class Refusal < Base
         JUDGED = {}
         RUNS = /\A[^:\s]+: (.+?):(\d+): (the interpreter runs the .+)\z/
-        NO_RULE = /: the interpreter runs all of the program: no rule for (.+?):(\d+): (.+)\z/
+        WHOLE = ": the interpreter runs all of the program"
+        NO_RULE = /#{WHOLE}: no rule for (.+?):(\d+): (.+)\z/
+        WHOLE_NOTE = "Fluxpinel: the interpreter runs all of the program"
+        NO_RULE_NOTE = "Fluxpinel: no rule for this place, so the interpreter runs all of the program"
 
         def self.support_multiple_source?
           true
@@ -24,7 +27,7 @@ module RuboCop
           disk = File.binread(path).lines
           messages = Hash.new { |hash, line| hash[line] = [] }
           judged(entry || File.expand_path(path)).each do |place|
-            next unless place.fetch("interpreter", false) == interpreter?
+            next unless place["level"] == level
             next unless place["file"].nil? || File.identical?(place["file"], path)
 
             messages[source_line(disk[place["line"] - 1], place["line"])] << place["message"]
@@ -45,8 +48,8 @@ module RuboCop
 
         private
 
-        def interpreter?
-          false
+        def level
+          nil
         end
 
         def settings
@@ -63,7 +66,7 @@ module RuboCop
         end
 
         def fluxpinel
-          settings["Fluxpinel"]
+          settings["FluxpinelCommand"]
         end
 
         def source_line(text, line)
@@ -80,9 +83,11 @@ module RuboCop
         end
 
         def version
-          Open3.capture2(command, "--version").first
-        rescue Errno::ENOENT
-          nil
+          [command, fluxpinel].compact.map do |program|
+            Open3.capture2(program, "--version").first
+          rescue Errno::ENOENT
+            nil
+          end
         end
 
         def judged(program)
@@ -98,14 +103,26 @@ module RuboCop
           return refusals + lines if lines.first.is_a?(Hash)
 
           runs = lines.filter_map { |line| line.match(RUNS) }.map do |m|
-            told(m, base).merge("interpreter" => true, "message" => "Fluxpinel: #{m[3]}")
+            told(m, base).merge("level" => "partial", "message" => "Fluxpinel: #{m[3]}")
           end
-          hidden = lines.filter_map { |line| line.match(NO_RULE) }.map { |m| told(m, base).merge("message" => m[3]) }
-          places = refusals.map do |refusal|
-            run = runs.find { |place| same_place?(place, refusal) }
-            run ? refusal.merge("interpreter" => true, "message" => "#{refusal['message']}; #{run['message']}") : refusal
+          hidden = lines.filter_map { |line| line.match(NO_RULE) }.map do |m|
+            told(m, base).merge("level" => "whole", "message" => "#{m[3]}; #{NO_RULE_NOTE}")
           end
-          places + (runs + hidden).reject { |place| places.any? { |known| same_place?(known, place) } }
+          whole = lines.any? { |line| line.include?(WHOLE) }
+          places = refusals.map { |refusal| sorted(refusal, runs, hidden, whole) }
+          extra = (runs + hidden).reject { |place| places.any? { |known| same_place?(known, place) } }
+          places + extra.group_by { |place| [place["file"], place["line"]] }.map do |_, same|
+            same.first.merge("message" => same.map { |place| place["message"] }.join("; "))
+          end
+        end
+
+        def sorted(refusal, runs, hidden, whole)
+          notes = runs.select { |place| same_place?(place, refusal) }.map { |place| place["message"] }
+          return refusal.merge("level" => "partial", "message" => [refusal["message"], *notes].join("; ")) if notes.any?
+          return refusal unless whole
+
+          note = hidden.any? { |place| same_place?(place, refusal) } ? NO_RULE_NOTE : WHOLE_NOTE
+          refusal.merge("level" => "whole", "message" => "#{refusal['message']}; #{note}")
         end
 
         def told(match, base)
@@ -121,7 +138,7 @@ module RuboCop
                                  chdir: base)
           out.lines(chomp: true)
         rescue Errno::ENOENT
-          [failure("`#{fluxpinel}` not found; put Fluxpinel on PATH or set Fluxpinel")]
+          [failure("`#{fluxpinel}` not found; put Fluxpinel on PATH or set FluxpinelCommand")]
         end
 
         def diagnostics(program)

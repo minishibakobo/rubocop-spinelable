@@ -10,15 +10,16 @@ binary, and reports the refusals it prints as offenses at their lines.
 
 With [Fluxpinel](https://github.com/matz/spinel/blob/master/fluxpinel/README.md),
 the interpreter of Spinel, set up, the plugin also runs
-`fluxpinel compile --select --dry-run` and sorts each refusal into one of
-two cops:
+`fluxpinel compile --select --dry-run` and sorts each refusal by what
+Fluxpinel does with it:
 
-| Cop | Default severity | Reports |
-|---|---|---|
-| `Spinelable/Refusal` | error | a refusal that keeps the program from being a Spinel binary |
-| `Spinelable/InterpreterPlace` | warning | a refusal that the interpreter of Fluxpinel runs, with Spinel compiling the rest of the program |
+| Cop | The refused place |
+|---|---|
+| `Spinelable/FluxpinelPartial` | The interpreter of Fluxpinel runs the place, and Spinel compiles the rest of the program. |
+| `Spinelable/FluxpinelWhole` | Fluxpinel runs the whole program in its interpreter. |
+| `Spinelable/Refusal` | Fluxpinel is not set, or it does not sort the place. |
 
-Without `Fluxpinel` set, every refusal is a `Spinelable/Refusal`.
+Each cop is an error by default.
 
 ## Requirements
 
@@ -27,9 +28,9 @@ Without `Fluxpinel` set, every refusal is a `Spinelable/Refusal`.
 - A `spinel` executable, built from source as the
   [Spinel README](https://github.com/matz/spinel#quick-start) describes.
   The offenses are the refusals of the `spinel` you run.
-- For `Spinelable/InterpreterPlace`: Fluxpinel, built with
-  `make fluxpinel` in the Spinel checkout, which puts `bin/fluxpinel`
-  beside `bin/spinel`. It needs libffi.
+- For the Fluxpinel cops: Fluxpinel, built with `make fluxpinel` in the
+  Spinel checkout, which puts `bin/fluxpinel` beside `bin/spinel`. It
+  needs libffi.
 
 ## Installation
 
@@ -44,16 +45,55 @@ plugins:
   - rubocop-spinelable
 ```
 
+## Choosing what is Spinelable
+
+The severity of the two Fluxpinel cops says what the project accepts.
+
+Spinel alone (the default): every refusal fails the run.
+`FluxpinelCommand` only sorts the offenses into the three cops.
+
+```yaml
+Spinelable/Refusal:
+  FluxpinelCommand: fluxpinel
+```
+
+Fluxpinel for a place: a place that the interpreter runs alone passes.
+
+```yaml
+Spinelable/Refusal:
+  FluxpinelCommand: fluxpinel
+
+Spinelable/FluxpinelPartial:
+  Severity: info
+```
+
+Fluxpinel for the whole program: a program that the interpreter runs
+whole passes too.
+
+```yaml
+Spinelable/Refusal:
+  FluxpinelCommand: fluxpinel
+
+Spinelable/FluxpinelPartial:
+  Severity: info
+
+Spinelable/FluxpinelWhole:
+  Severity: info
+```
+
+An `info` offense is printed, and RuboCop exits with status 0. To print
+such places as warnings that fail the run, set `Severity: warning`.
+
 ## Configuration
 
 ```yaml
 Spinelable/Refusal:
-  Command: spinel        # a command on PATH, or a path to the executable
-  Fluxpinel: fluxpinel   # optional: a command on PATH, or a path to bin/fluxpinel
-  Entry: app.rb          # optional: the program's main file
+  Command: spinel                # a command on PATH, or a path to the executable
+  FluxpinelCommand: fluxpinel    # optional: a command on PATH, or a path to bin/fluxpinel
+  Entry: app.rb                  # optional: the program's main file
 ```
 
-The settings of `Spinelable/Refusal` serve both cops.
+The settings of `Spinelable/Refusal` serve the three cops.
 
 - `Entry` is a path relative to the `.rubocop.yml` that applies to the
   inspected files. The cops compile that program, with every file it
@@ -66,21 +106,6 @@ The settings of `Spinelable/Refusal` serve both cops.
   every refusal is a `Spinelable/Refusal`.
 - When `spinel` or `fluxpinel` cannot be run or writes no result, a
   `Spinelable/Refusal` offense is on line 1 and its message says why.
-
-### Accepting Fluxpinel
-
-When all the refusals of a program are `Spinelable/InterpreterPlace`
-offenses, `fluxpinel compile --select` builds the program as a Spinel
-binary with the interpreter for those places. To accept such a program,
-set the severity of the cop to `info`:
-
-```yaml
-Spinelable/InterpreterPlace:
-  Severity: info
-```
-
-RuboCop then prints those offenses and exits with status 0. A
-`Spinelable/Refusal` offense still fails the run.
 
 ## Examples
 
@@ -105,7 +130,7 @@ puts t.value
 ```
 
 ```console
-$ bundle exec rubocop --only Spinelable/Refusal,Spinelable/InterpreterPlace examples/spinelable.rb
+$ bundle exec rubocop --only Spinelable/Refusal examples/spinelable.rb
 Inspecting 1 file
 .
 
@@ -123,7 +148,7 @@ eval(code)
 ```
 
 ```console
-$ bundle exec rubocop --only Spinelable/Refusal,Spinelable/InterpreterPlace examples/not_spinelable.rb
+$ bundle exec rubocop --only Spinelable/Refusal examples/not_spinelable.rb
 Inspecting 1 file
 E
 
@@ -136,10 +161,9 @@ eval(code)
 1 file inspected, 1 offense detected
 ```
 
-### Spinelable with Fluxpinel
+### With Fluxpinel
 
-`define_method` with a name made at run time is refused by Spinel, and
-the interpreter of Fluxpinel runs it:
+This project prints a place that the interpreter runs alone as a warning:
 
 ```yaml
 # examples/fluxpinel/.rubocop.yml
@@ -147,8 +171,15 @@ plugins:
   - rubocop-spinelable
 
 Spinelable/Refusal:
-  Fluxpinel: fluxpinel
+  FluxpinelCommand: fluxpinel
+
+Spinelable/FluxpinelPartial:
+  Severity: warning
 ```
+
+`define_method` with a name made at run time is a place that the
+interpreter runs alone. `eval` of a string read at run time makes
+Fluxpinel run the whole program in its interpreter.
 
 ```ruby
 # examples/fluxpinel/greeter.rb
@@ -162,18 +193,27 @@ Greeter.add(ARGV.first || "world")
 puts Greeter.new.respond_to?(:hello_world)
 ```
 
+```ruby
+# examples/fluxpinel/evaluator.rb
+code = gets.to_s
+eval(code)
+```
+
 ```console
-$ bundle exec rubocop --only Spinelable/Refusal,Spinelable/InterpreterPlace examples/fluxpinel/greeter.rb
-Inspecting 1 file
-W
+$ bundle exec rubocop --only Spinelable/Refusal,Spinelable/FluxpinelPartial,Spinelable/FluxpinelWhole examples/spinelable.rb examples/fluxpinel/greeter.rb examples/fluxpinel/evaluator.rb
+Inspecting 3 files
+.WE
 
 Offenses:
 
-examples/fluxpinel/greeter.rb:3:1: W: Spinelable/InterpreterPlace: Module#define_method with a non-literal name is not supported; use a literal Symbol or String (see docs/limitations.md); Fluxpinel: the interpreter runs the define_method (the compiled part does not see a method that it defines)
+examples/fluxpinel/greeter.rb:3:1: W: Spinelable/FluxpinelPartial: Module#define_method with a non-literal name is not supported; use a literal Symbol or String (see docs/limitations.md); Fluxpinel: the interpreter runs the define_method (the compiled part does not see a method that it defines)
     define_method("hello_#{name}") { "hello #{name}" }
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+examples/fluxpinel/evaluator.rb:2:1: E: Spinelable/FluxpinelWhole: unsupported eval of a runtime string is not supported by AOT compilation (define the code statically): node 5 (CallNode eval) recv=-/ty-1 argc=1 arg0ty6; Fluxpinel: no rule for this place, so the interpreter runs all of the program
+eval(code)
+^^^^^^^^^^
 
-1 file inspected, 1 offense detected
+3 files inspected, 2 offenses detected
 ```
 
 ## What it reports
@@ -183,23 +223,22 @@ messages. Spinel's
 [limitations](https://github.com/matz/spinel/blob/master/docs/limitations.md)
 list what it refuses.
 
-With `Fluxpinel` set, the cops sort the refusals as
-`fluxpinel compile --select --dry-run` does:
+With `FluxpinelCommand` set, the cops sort the refusals as
+`fluxpinel compile --select --dry-run` does, and add what Fluxpinel says
+of the place to the message:
 
-- A refusal is a `Spinelable/InterpreterPlace` offense when Fluxpinel says
-  that its interpreter runs the place. Its message ends with what
-  Fluxpinel says of the place.
-- Any other refusal is a `Spinelable/Refusal` offense: Fluxpinel has no
-  rule for the place. With one such place, the binary of
-  `fluxpinel compile` is no Spinel binary: its interpreter runs the whole
-  program.
+- A place that the interpreter runs alone is a
+  `Spinelable/FluxpinelPartial` offense.
+- A place with no rule of Fluxpinel makes it run the whole program in the
+  interpreter. That place, and each other refused place of the program,
+  is a `Spinelable/FluxpinelWhole` offense. Fixing the places with no rule
+  turns the other places into `Spinelable/FluxpinelPartial` offenses.
 - Fluxpinel can name a place that `spinel` alone does not print, after
-  another refusal in the same method or top level. The place is an
-  offense of the cop that its line says, with the words of Fluxpinel.
-- While a program has a place with no rule, Fluxpinel does not say which
-  of its other places the interpreter runs, and they are
-  `Spinelable/Refusal` offenses too. Fixing the places with no rule makes
-  them `Spinelable/InterpreterPlace` offenses.
+  another refusal in the same method or top level. Such a place is an
+  offense too.
+
+The cops judge the source: whether the interpreter of Fluxpinel runs the
+program to the end is a question for a run of it.
 
 A run with no offense does not prove a program Spinelable:
 
@@ -211,7 +250,7 @@ A run with no offense does not prove a program Spinelable:
   time; `spinel diff`, described in the
   [Spinel README](https://github.com/matz/spinel#contributing), compares the two.
 
-RuboCop's cache sees changes to the `spinel` version, to `Entry` and to the
+RuboCop's cache sees changes to the `spinel` and `fluxpinel` versions, to `Entry` and to the
 `*.rb` files under the directory of the `.rubocop.yml`. After changing a
 required file outside them, run `rubocop --cache false`.
 

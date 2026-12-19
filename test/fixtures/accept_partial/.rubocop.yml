@@ -2,7 +2,7 @@ plugins:
   - rubocop-spinelable
 
 Spinelable/Refusal:
-  Fluxpinel: fluxpinel
+  FluxpinelCommand: fluxpinel
 
-Spinelable/InterpreterPlace:
+Spinelable/FluxpinelPartial:
   Severity: info
