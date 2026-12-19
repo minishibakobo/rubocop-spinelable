@@ -91,6 +91,14 @@ class RefusalTest < Minitest::Test
     refute_match %r{Spinelable/InterpreterPlace}, out
   end
 
+  def test_place_spinel_hid_that_the_interpreter_runs_is_an_interpreter_place
+    out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel/two_loads.rb")
+    refute status.success?, out
+    assert_match %r{two_loads\.rb:2:1: W: Spinelable/InterpreterPlace: .*Fluxpinel: the interpreter runs the load}, out
+    assert_match %r{two_loads\.rb:3:1: W: Spinelable/InterpreterPlace: Fluxpinel: the interpreter runs the load}, out
+    refute_match %r{Spinelable/Refusal}, out
+  end
+
   def test_info_severity_accepts_fluxpinel
     out, status = rubocop("--only", COPS, "test/fixtures/fluxpinel_info/load.rb")
     assert status.success?, out

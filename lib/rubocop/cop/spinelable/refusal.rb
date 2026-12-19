@@ -97,19 +97,23 @@ module RuboCop
           lines = selection(program, base)
           return refusals + lines if lines.first.is_a?(Hash)
 
-          runs = lines.filter_map { |line| line.match(RUNS) }
+          runs = lines.filter_map { |line| line.match(RUNS) }.map do |m|
+            told(m, base).merge("interpreter" => true, "message" => "Fluxpinel: #{m[3]}")
+          end
+          hidden = lines.filter_map { |line| line.match(NO_RULE) }.map { |m| told(m, base).merge("message" => m[3]) }
           places = refusals.map do |refusal|
-            run = runs.find do |m|
-              m[2].to_i == refusal["line"] && File.identical?(File.expand_path(m[1], base), refusal["file"])
-            end
-            run ? refusal.merge("interpreter" => true, "message" => "#{refusal['message']}; Fluxpinel: #{run[3]}") : refusal
+            run = runs.find { |place| same_place?(place, refusal) }
+            run ? refusal.merge("interpreter" => true, "message" => "#{refusal['message']}; #{run['message']}") : refusal
           end
-          hidden = lines.filter_map { |line| line.match(NO_RULE) }.map do |m|
-            { "severity" => "error", "file" => File.expand_path(m[1], base), "line" => m[2].to_i, "message" => m[3] }
-          end
-          places + hidden.reject do |place|
-            places.any? { |known| known["line"] == place["line"] && File.identical?(known["file"], place["file"]) }
-          end
+          places + (runs + hidden).reject { |place| places.any? { |known| same_place?(known, place) } }
+        end
+
+        def told(match, base)
+          { "severity" => "error", "file" => File.expand_path(match[1], base), "line" => match[2].to_i }
+        end
+
+        def same_place?(one, other)
+          one["line"] == other["line"] && File.identical?(one["file"], other["file"])
         end
 
         def selection(program, base)

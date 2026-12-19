@@ -193,9 +193,9 @@ With `Fluxpinel` set, the cops sort the refusals as
   rule for the place. With one such place, the binary of
   `fluxpinel compile` is no Spinel binary: its interpreter runs the whole
   program.
-- Fluxpinel can find such a place that `spinel` alone does not print, as
-  after another refusal in the same method or top level. The place is a
-  `Spinelable/Refusal` offense with the message of `spinel`.
+- Fluxpinel can name a place that `spinel` alone does not print, after
+  another refusal in the same method or top level. The place is an
+  offense of the cop that its line says, with the words of Fluxpinel.
 - While a program has a place with no rule, Fluxpinel does not say which
   of its other places the interpreter runs, and they are
   `Spinelable/Refusal` offenses too. Fixing the places with no rule makes
