@@ -5,6 +5,8 @@ require "open3"
 require "tmpdir"
 
 class RefusalTest < Minitest::Test
+  parallelize_me!
+
   ROOT = File.expand_path("..", __dir__)
   REFUSAL = "E: Spinelable/Refusal: unsupported eval of a runtime string"
   COPS = "Spinelable/Refusal,Spinelable/FluxpinelPartial,Spinelable/FluxpinelWhole"
@@ -16,6 +18,16 @@ class RefusalTest < Minitest::Test
   def rubocop(*args, stdin_data: "")
     Open3.capture2e("bundle", "exec", "rubocop", "--cache", "false", "--format", "emacs", *args,
                     chdir: ROOT, stdin_data: stdin_data)
+  end
+
+  File.read(File.join(ROOT, "README.md")).scan(/^```console\n\$ (bundle exec rubocop [^\n]*)\n(.*?)^```$/m).each do |command, output|
+    define_method("test_readme_shows_what_#{command.split.drop(3).join('_')}_prints") do
+      assert_equal output, Open3.capture2e(*command.split, "--cache", "false", chdir: ROOT).first
+    end
+  end
+
+  def test_readme_has_its_three_examples
+    assert_equal 3, self.class.runnable_methods.grep(/\Atest_readme_shows_/).size
   end
 
   def test_spinelable_program_has_no_offense

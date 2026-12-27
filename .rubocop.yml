@@ -1,2 +1,7 @@
 AllCops:
+  DisabledByDefault: true
   NewCops: disable
+  SuggestExtensions: false
+
+Lint:
+  Enabled: true

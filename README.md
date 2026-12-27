@@ -109,7 +109,7 @@ The settings of `Spinelable/Refusal` serve the three cops.
 
 ## Examples
 
-The files are in [`examples/`](examples).
+The files are in [`examples/`](examples). The output is that of the Spinel commit in [`spinel.pin`](spinel.pin).
 
 ### Spinelable
 
@@ -257,13 +257,18 @@ required file outside them, run `rubocop --cache false`.
 ## Development
 
 ```console
-$ bundle exec rake test
+$ bundle install
+$ rake lint test
 ```
 
+`rake` and [`picorake`](https://github.com/minishibakobo/picorake) run the same tasks. The gems go to `.bundle/gems`, and
+`.ruby-version` names the CRuby.
+
 `rake test` fetches the matz/spinel commit named in `spinel.pin`, builds
-Spinel and Fluxpinel under `build/`, and runs the tests with the `bin`
+Spinel and Fluxpinel under `build/` unless they are there, and runs the tests, several at a time, with the `bin`
 directory of that checkout first on `PATH`. Set `SPINEL_DIR` to a Spinel
-checkout where `make fluxpinel` has run to use it instead.
+checkout where `make fluxpinel` has run to use it instead. The tests also compare the output of each command in
+[Examples](#examples) with what this README shows.
 
 ## License
 
